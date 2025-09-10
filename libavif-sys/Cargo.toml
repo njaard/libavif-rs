@@ -15,16 +15,18 @@ readme = "README.md"
 exclude = ["/libavif/tests/", "/libavif/ext/", "/libavif/examples/", ".github"]
 
 [features]
-default = ["codec-dav1d", "codec-rav1e"]
+default = ["codec-dav1d", "codec-rav1e", "yuv"]
 codec-rav1e = ["rav1e"]
 codec-dav1d = ["libdav1d-sys"]
 codec-aom = ["libaom-sys"]
+yuv = ["libyuv-sys"]
 
 [dependencies]
 libc = "0.2"
 rav1e = { version = "0.8.1", default-features = false, features = ["asm", "capi"], optional = true }
 libaom-sys = { version = "0.18", path = "../libaom-sys", optional = true }
 libdav1d-sys = { version = "0.8", path = "../libdav1d-sys", optional = true }
+libyuv-sys = { version = "0.1", path = "../libyuv-sys", optional = true }
 
 [build-dependencies]
 cmake = "0.1.48"

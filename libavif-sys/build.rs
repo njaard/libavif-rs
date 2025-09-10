@@ -72,6 +72,23 @@ fn main() {
         }
     }
 
+    if cfg!(feature = "yuv") {
+        let include =
+            env::var_os("DEP_YUV_INCLUDE").expect("libyuv-sys should have set include path");
+        avif.define("AVIF_LIBYUV", "SYSTEM");
+        avif.define("LIBYUV_INCLUDE_DIR", include);
+
+        if let Some(pc_path) = env::var_os("DEP_YUV_PKGCONFIG") {
+            pc_paths.insert(0, pc_path.into());
+        }
+
+        if let Some(staticlib) = env::var_os("DEP_YUV_STATICLIB") {
+            avif.define("LIBYUV_LIBRARY", staticlib);
+        }
+    } else {
+        avif.define("AVIF_LIBYUV", "OFF");
+    }
+
     eprintln!("building libavif");
 
     let local_pc_files = env::join_paths(pc_paths).unwrap();
@@ -85,8 +102,7 @@ fn main() {
     } else {
         "Debug"
     })
-    .configure_arg("-DCMAKE_INSTALL_LIBDIR=lib")
-    .configure_arg("-DAVIF_LIBYUV=OFF");
+    .configure_arg("-DCMAKE_INSTALL_LIBDIR=lib");
 
     // Match Rust's +crt-static; CMP0091 makes CMake honor the runtime setting.
     if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
