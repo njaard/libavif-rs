@@ -90,6 +90,46 @@ fn main() {
                 }
                 _ => {}
             }
+        } else if target.contains("android") {
+            let android_abi = if target == "aarch64-linux-android" {
+                "arm64-v8a"
+            } else if target == "arm-linux-androideabi" || target == "armv7-linux-androideabi" {
+                "armeabi-v7a"
+            } else if target == "i686-linux-android" {
+                "x86"
+            } else if target == "x86_64-linux-android" {
+                "x86_64"
+            } else {
+                "unknown"
+            };
+
+            aom.define("ANDROID_PLATFORM", "android-24");
+            aom.define("ANDROID_ABI", android_abi);
+            aom.define("CMAKE_POLICY_VERSION_MINIMUM", "3.5");
+            aom.define("CMAKE_SHARED_LINKER_FLAGS", "-Wl,-z,max-page-size=16384");
+            aom.define("BUILD_SHARED_LIBS", "ON");
+            aom.define("CONFIG_PIC", "1");
+
+            if android_abi == "x86" || android_abi == "x86_64" {
+                aom.define("CMAKE_INTERPROCEDURAL_OPTIMIZATION", "ON");
+                aom.define("CONFIG_MULTITHREAD", "0");
+                aom.define("ENABLE_SSE", "OFF");
+                aom.define("ENABLE_SSE2", "OFF");
+                aom.define("ENABLE_SSSE3", "OFF");
+                aom.define("ENABLE_MMX", "OFF");
+                aom.define("ENABLE_SSE4_1", "OFF");
+                aom.define("ENABLE_SSE4_2", "OFF");
+                aom.define("ENABLE_AVX", "OFF");
+                aom.define("ENABLE_AVX2", "OFF");
+                aom.define("CONFIG_RUNTIME_CPU_DETECT", "0");
+                aom.define("AOM_ARCH_X86", "OFF");
+                aom.define("AOM_ARCH_X86_64", "OFF");
+                aom.define("AOM_TARGET_CPU", "generic");
+            } else {
+                aom.define("ENABLE_SVE", "OFF");
+                aom.define("ENABLE_SVE2", "OFF");
+                aom.define("CONFIG_MULTITHREAD", "1");
+            }
         } else {
             if host != target {
                 let target_arch = env::var("CARGO_CFG_TARGET_ARCH").expect("CARGO_CFG_TARGET_ARCH");
