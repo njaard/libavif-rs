@@ -1,0 +1,11 @@
+[package]
+name = "libsvtav1-sys"
+version = "0.1.0"
+edition = "2024"
+build = "build.rs"
+links = "SvtAv1Enc"
+
+[dependencies]
+
+[build-dependencies]
+cmake = "0.1.58"

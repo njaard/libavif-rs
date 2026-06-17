@@ -36,4 +36,5 @@ This crate is released under the BSD-2-Clause license. The dependant
 C-libraries are released under similarly permissive licenses. Patent 
 licenses are also provided.
 
-
+libavif v1.4.2
+svt-av1 v4.1.0
