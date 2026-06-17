@@ -2,6 +2,7 @@
 name = "libsvtav1-sys"
 version = "0.1.0"
 edition = "2024"
+description = "Bindings for libsvtav1. Part of libavif-sys"
 build = "build.rs"
 links = "SvtAv1Enc"
 
