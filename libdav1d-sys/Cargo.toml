@@ -1,6 +1,6 @@
 [package]
 name = "libdav1d-sys"
-version = "0.8.0+libdav1d.1.5.4"
+version = "0.8.1+libdav1d.1.5.5"
 authors = ["Charles Samuels <ks@ks.ax>", "Paolo Barbolini <paolo@paolo565.org>", "Kornel <kornel@geekhood.net>"]
 edition = "2021"
 build = "build.rs"
@@ -15,6 +15,7 @@ license="BSD-2-Clause"
 libc = "0.2"
 
 [build-dependencies]
+cmake = "0.1.58" # only for the shared build-support/cross.rs helpers
 bindgen = { version="0.73.2", default-features = false, features = ["runtime"], optional = true }
 
 [features]

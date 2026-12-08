@@ -7,3 +7,9 @@
 [submodule "libavif-sys/dav1d"]
 	path = libdav1d-sys/vendor
 	url = https://code.videolan.org/videolan/dav1d.git
+[submodule "libsvtav1-sys/vendor"]
+	path = libsvtav1-sys/vendor
+	url = https://gitlab.com/AOMediaCodec/SVT-AV1.git
+[submodule "libyuv-sys/vendor"]
+	path = libyuv-sys/vendor
+	url = https://chromium.googlesource.com/libyuv/libyuv

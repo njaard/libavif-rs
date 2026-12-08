@@ -5,6 +5,9 @@ use std::path::Path;
 
 use cmake::Config;
 
+#[path = "../build-support/cross.rs"]
+mod cross;
+
 fn main() {
     if env::var_os("DOCS_RS").is_some() {
         return;
@@ -133,6 +136,14 @@ fn main() {
     if env::var("LIBAVIF_CROSS_WIN32").is_ok() {
         avif.configure_arg("-T host=x64").configure_arg("-A Win32");
     }
+
+    let target = env::var("TARGET").expect("TARGET");
+    if target.contains("android") {
+        cross::configure_cmake_android(&mut avif, &target);
+    } else if target.contains("apple-ios") {
+        cross::configure_cmake_ios(&mut avif, &target);
+    }
+    cross::print_rerun_env();
 
     let avif_built = avif.build();
 

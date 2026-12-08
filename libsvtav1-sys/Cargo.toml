@@ -1,8 +1,10 @@
 [package]
 name = "libsvtav1-sys"
-version = "0.1.0"
-edition = "2024"
-description = "Bindings for libsvtav1. Part of libavif-sys"
+version = "0.1.0+svt-av1.4.3.0"
+edition = "2021"
+description = "Builds and statically links the SVT-AV1 encoder. Part of libavif-sys"
+repository = "https://github.com/njaard/libavif-rs"
+license = "BSD-3-Clause-Clear"
 build = "build.rs"
 links = "SvtAv1Enc"
 

@@ -10,6 +10,9 @@ pub use rav1e::capi::*;
 #[cfg(feature = "codec-svt")]
 extern crate libsvtav1_sys; // mark it as used
 
+#[cfg(feature = "yuv")]
+extern crate libyuv_sys; // mark it as used
+
 #[allow(non_camel_case_types)]
 #[allow(non_snake_case)]
 mod ffi;

@@ -2,6 +2,9 @@ use std::env;
 use std::path::PathBuf;
 use std::process::Command;
 
+#[path = "../build-support/cross.rs"]
+mod cross;
+
 fn main() {
     if env::var_os("DOCS_RS").is_some() {
         return;
@@ -9,10 +12,17 @@ fn main() {
 
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     let install_dir = out_dir.join("install");
+    // Kept separate from OUT_DIR so `--wipe` cannot delete the cross file.
+    let build_dir = out_dir.join("build");
     let mut meson = Command::new("meson");
 
     meson.env("DESTDIR", &install_dir);
     meson.arg("setup");
+    // A configured build directory makes `meson setup` a no-op that keeps the
+    // old options (including the cross file), so start from scratch.
+    if build_dir.join("meson-private").exists() {
+        meson.arg("--wipe");
+    }
 
     let target = env::var("TARGET").expect("TARGET");
     let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap();
@@ -34,36 +44,10 @@ fn main() {
             .arg("--cross-file")
             .arg("wasm32-unknown-emscripten.meson");
     }
-    if target == "aarch64-linux-android" {
-        meson
-            .arg("--cross-file")
-            .arg("crossfiles/aarch64-android.meson");
+    if let Some(cross_file) = cross::meson_cross_file(&target, &out_dir) {
+        meson.arg("--cross-file").arg(cross_file);
     }
-    if target == "arm-linux-androideabi" || target == "armv7-linux-androideabi" {
-        meson
-            .arg("--cross-file")
-            .arg("crossfiles/arm-android.meson");
-    }
-    if target == "i686-linux-android" {
-        meson
-            .arg("--cross-file")
-            .arg("crossfiles/x86-android.meson");
-    }
-    if target == "x86_64-linux-android" {
-        meson
-            .arg("--cross-file")
-            .arg("crossfiles/x86_64-android.meson");
-    }
-    if target == "aarch64-apple-ios" || target == "aarch64-apple-ios-sim" {
-        meson
-            .arg("--cross-file")
-            .arg("crossfiles/arm64-iPhoneOS.meson");
-    }
-    if target == "x86_64-apple-ios" {
-        meson
-            .arg("--cross-file")
-            .arg("crossfiles/x86_64-iPhoneSimulator.meson");
-    }
+    cross::print_rerun_env();
 
     let s = meson
         .arg("--default-library=static")
@@ -82,7 +66,7 @@ fn main() {
             }
         ))
         .arg("--libdir=lib")
-        .arg(&out_dir)
+        .arg(&build_dir)
         .arg("vendor")
         .status();
     match s {
@@ -102,7 +86,7 @@ fn main() {
     eprintln!("Installing dav1d into {:?}", install_dir);
     let s = Command::new("ninja")
         .env("DESTDIR", &install_dir)
-        .current_dir(&out_dir)
+        .current_dir(&build_dir)
         .arg("install")
         .status();
     match s {
