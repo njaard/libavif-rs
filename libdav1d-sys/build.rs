@@ -51,6 +51,10 @@ fn main() {
 
     let s = meson
         .arg("--default-library=static")
+        // Only the library: the CLI tools are not needed and the tests fetch the
+        // checkasm subproject over the network into the source tree.
+        .arg("-Denable_tools=false")
+        .arg("-Denable_tests=false")
         .arg("--buildtype")
         .arg(if env::var("PROFILE").expect("PROFILE") == "release" {
             "release"
