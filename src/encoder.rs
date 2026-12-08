@@ -273,21 +273,25 @@ mod tests {
     #[test]
     fn encode_with_tiles() {
         let image = gradient(256);
+        // An encoder instance encodes one image, so each setting gets its own encoder.
+        let encode = |tile_log2: u8, auto_tiling: bool| {
+            let mut encoder = Encoder::new();
+            encoder
+                .set_speed(10)
+                .set_tile_rows_log2(tile_log2)
+                .set_tile_cols_log2(tile_log2)
+                .set_auto_tiling(auto_tiling);
+            encoder.encode(&image).unwrap()
+        };
 
-        let mut encoder = Encoder::new();
-        encoder.set_speed(10);
-        let single = encoder.encode(&image).unwrap();
-
-        encoder.set_tile_rows_log2(1).set_tile_cols_log2(1);
-        let tiled = encoder.encode(&image).unwrap();
+        let single = encode(0, false);
+        let tiled = encode(1, false);
         assert!(crate::is_avif(&tiled));
         assert_ne!(&*single, &*tiled);
 
         let decoded = crate::decode(&tiled).unwrap();
         assert_eq!((decoded.width(), decoded.height()), (256, 256));
 
-        encoder.set_auto_tiling(true);
-        let auto = encoder.encode(&image).unwrap();
-        assert!(crate::is_avif(&auto));
+        assert!(crate::is_avif(&encode(1, true)));
     }
 }
