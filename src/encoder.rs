@@ -141,6 +141,48 @@ impl Encoder {
         self
     }
 
+    /// Get the log2 of the number of tile rows this `Encoder` requests
+    pub fn tile_rows_log2(&self) -> u8 {
+        unsafe { (*self.encoder).tileRowsLog2 as u8 }
+    }
+
+    /// Request `2^tile_rows_log2` tile rows
+    ///
+    /// Must be between 0 and 6. Tiles allow parallel encoding and decoding.
+    /// Ignored when [`auto_tiling`](Self::auto_tiling) is enabled.
+    pub fn set_tile_rows_log2(&mut self, tile_rows_log2: u8) -> &mut Self {
+        unsafe { (*self.encoder).tileRowsLog2 = tile_rows_log2.min(6).into() }
+        self
+    }
+
+    /// Get the log2 of the number of tile columns this `Encoder` requests
+    pub fn tile_cols_log2(&self) -> u8 {
+        unsafe { (*self.encoder).tileColsLog2 as u8 }
+    }
+
+    /// Request `2^tile_cols_log2` tile columns
+    ///
+    /// Must be between 0 and 6. Tiles allow parallel encoding and decoding.
+    /// Ignored when [`auto_tiling`](Self::auto_tiling) is enabled.
+    pub fn set_tile_cols_log2(&mut self, tile_cols_log2: u8) -> &mut Self {
+        unsafe { (*self.encoder).tileColsLog2 = tile_cols_log2.min(6).into() }
+        self
+    }
+
+    /// Get whether this `Encoder` chooses the tiling automatically
+    pub fn auto_tiling(&self) -> bool {
+        unsafe { (*self.encoder).autoTiling != 0 }
+    }
+
+    /// Let libavif choose the tiling from the image size
+    ///
+    /// When enabled, [`set_tile_rows_log2`](Self::set_tile_rows_log2) and
+    /// [`set_tile_cols_log2`](Self::set_tile_cols_log2) are ignored.
+    pub fn set_auto_tiling(&mut self, auto_tiling: bool) -> &mut Self {
+        unsafe { (*self.encoder).autoTiling = auto_tiling.into() }
+        self
+    }
+
     /// Encode an `AvifImage` using the settings from this `Encoder`
     ///
     /// Calling this function is the same as calling [`add_image`](Self::add_image) with
@@ -197,5 +239,59 @@ impl Drop for Encoder {
 impl Default for Encoder {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn gradient(size: u32) -> AvifImage {
+        let pixels: Vec<u8> = (0..size * size)
+            .map(|i| ((i % size) ^ (i / size)) as u8)
+            .collect();
+        AvifImage::from_luma8(size, size, &pixels).unwrap()
+    }
+
+    #[test]
+    fn tiling_settings() {
+        let mut encoder = Encoder::new();
+        assert_eq!(encoder.tile_rows_log2(), 0);
+        assert_eq!(encoder.tile_cols_log2(), 0);
+        assert!(!encoder.auto_tiling());
+
+        encoder.set_tile_rows_log2(1).set_tile_cols_log2(7);
+        assert_eq!(encoder.tile_rows_log2(), 1);
+        assert_eq!(encoder.tile_cols_log2(), 6);
+
+        encoder.set_auto_tiling(true);
+        assert!(encoder.auto_tiling());
+        encoder.set_auto_tiling(false);
+        assert!(!encoder.auto_tiling());
+    }
+
+    #[test]
+    fn encode_with_tiles() {
+        let image = gradient(256);
+        // An encoder instance encodes one image, so each setting gets its own encoder.
+        let encode = |tile_log2: u8, auto_tiling: bool| {
+            let mut encoder = Encoder::new();
+            encoder
+                .set_speed(10)
+                .set_tile_rows_log2(tile_log2)
+                .set_tile_cols_log2(tile_log2)
+                .set_auto_tiling(auto_tiling);
+            encoder.encode(&image).unwrap()
+        };
+
+        let single = encode(0, false);
+        let tiled = encode(1, false);
+        assert!(crate::is_avif(&tiled));
+        assert_ne!(&*single, &*tiled);
+
+        let decoded = crate::decode(&tiled).unwrap();
+        assert_eq!((decoded.width(), decoded.height()), (256, 256));
+
+        assert!(crate::is_avif(&encode(1, true)));
     }
 }
