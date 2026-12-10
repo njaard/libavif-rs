@@ -1,5 +1,7 @@
 use std::env;
-use std::path::PathBuf;
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 #[path = "../build-support/cross.rs"]
@@ -14,6 +16,7 @@ fn main() {
     let install_dir = out_dir.join("install");
     // Kept separate from OUT_DIR so `--wipe` cannot delete the cross file.
     let build_dir = out_dir.join("build");
+    let source_dir = source_dir(&out_dir);
     let mut meson = Command::new("meson");
 
     meson.env("DESTDIR", &install_dir);
@@ -89,7 +92,7 @@ fn main() {
         ))
         .arg("--libdir=lib")
         .arg(&build_dir)
-        .arg("vendor")
+        .arg(&source_dir)
         .status();
     match s {
         Ok(s) => {
@@ -176,6 +179,47 @@ fn main() {
 
     #[cfg(feature = "generate")]
     generate_bindings();
+}
+
+/// The dav1d source directory to build from.
+///
+/// Meson passes sources to the compiler relative to the build directory, and
+/// cl.exe opens `<build dir>\<relative path>` without collapsing the `..`
+/// components, so on Windows the path it opens is the build directory, a `..`
+/// for each of its components, and then the source path from the root. With
+/// the build directory deep in a Cargo target directory and the sources in a
+/// Cargo git checkout, that passes the 260-character limit, and cl.exe can't
+/// find the file. A copy of the sources next to the build directory keeps the
+/// relative paths short.
+fn source_dir(out_dir: &Path) -> PathBuf {
+    let vendor = PathBuf::from("vendor");
+    if !cfg!(windows) {
+        return vendor;
+    }
+    let copy = out_dir.join("src");
+    if copy.exists() {
+        fs::remove_dir_all(&copy).expect("removing the old copy of the dav1d sources");
+    }
+    copy_dir(&vendor, &copy).expect("copying the dav1d sources");
+    copy
+}
+
+fn copy_dir(from: &Path, to: &Path) -> io::Result<()> {
+    fs::create_dir_all(to)?;
+    for entry in fs::read_dir(from)? {
+        let entry = entry?;
+        // A submodule checkout has a `.git` file pointing at its repository.
+        if entry.file_name() == ".git" {
+            continue;
+        }
+        let target = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_dir(&entry.path(), &target)?;
+        } else {
+            fs::copy(entry.path(), target)?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(feature = "generate")]
