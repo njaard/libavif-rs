@@ -30,6 +30,11 @@ fn main() {
 
     if target == "i686-pc-windows-msvc" {
         meson.arg("--cross-file").arg("i686-win-msvc.meson");
+    } else if target_env == "msvc" {
+        // Meson only sets up Visual Studio by itself when no other C compiler
+        // is on PATH, and a GCC from MSYS2 or Strawberry Perl would build a
+        // library MSVC can't link.
+        meson.arg("--vsenv");
     }
     if target == "x86_64-pc-windows-gnu" {
         meson.arg("--cross-file").arg("x86_64-w64-mingw32.meson");
