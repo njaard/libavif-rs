@@ -16,6 +16,7 @@ libc = "0.2"
 
 [build-dependencies]
 cmake = "0.1.58" # only for the shared build-support/cross.rs helpers
+cc = "1.2.64" # Visual Studio environment for meson
 bindgen = { version="0.73.2", default-features = false, features = ["runtime"], optional = true }
 
 [features]

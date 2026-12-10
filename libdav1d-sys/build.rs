@@ -28,12 +28,25 @@ fn main() {
     let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap();
     let target_env = env::var("CARGO_CFG_TARGET_ENV").unwrap();
 
+    // Meson only sets up Visual Studio by itself when no other C compiler is
+    // on PATH, which a GCC from MSYS2 or Strawberry Perl breaks, and a build
+    // started from MSBuild (as Flutter's is) can hand it a cl.exe it can't
+    // compile with. Run meson and ninja with the Visual Studio environment cc
+    // finds, as cc and cmake builds do.
+    let msvc_env = if target_env == "msvc" {
+        // `get_envs` replaced `env` only in cc 1.13.
+        #[allow(deprecated)]
+        cc::windows_registry::find_tool(&target, "cl.exe")
+            .map(|cl| cl.env().to_vec())
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    meson.envs(msvc_env.iter().map(|(k, v)| (k, v)));
+
     if target == "i686-pc-windows-msvc" {
         meson.arg("--cross-file").arg("i686-win-msvc.meson");
-    } else if target_env == "msvc" {
-        // Meson only sets up Visual Studio by itself when no other C compiler
-        // is on PATH, and a GCC from MSYS2 or Strawberry Perl would build a
-        // library MSVC can't link.
+    } else if target_env == "msvc" && msvc_env.is_empty() {
         meson.arg("--vsenv");
     }
     if target == "x86_64-pc-windows-gnu" {
@@ -82,6 +95,11 @@ fn main() {
         Ok(s) => {
             if !s.success() {
                 println!("cargo:warning=Meson build failed. See error log for details");
+                // The log is in the build directory, which CI machines throw away.
+                let log = build_dir.join("meson-logs").join("meson-log.txt");
+                if let Ok(log) = std::fs::read_to_string(log) {
+                    eprintln!("{log}");
+                }
                 std::process::exit(1);
             }
         }
@@ -94,6 +112,7 @@ fn main() {
 
     eprintln!("Installing dav1d into {:?}", install_dir);
     let s = Command::new("ninja")
+        .envs(msvc_env.iter().map(|(k, v)| (k, v)))
         .env("DESTDIR", &install_dir)
         .current_dir(&build_dir)
         .arg("install")
